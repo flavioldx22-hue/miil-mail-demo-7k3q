@@ -75,6 +75,7 @@ button.read{background:var(--green)}button.later{background:var(--ink);color:#ff
 <div id="hint"><div id="themes" role="group" aria-label="Direction de design"><button data-d="1">Sobre</button><button data-d="2">Joueur</button><button data-d="3">Lab</button></div><br>Clavier : → Lu · ↑ Plus tard · Espace = ouvrir le mail · Retour arrière = annuler · glissez la carte<br>Prototype avec de fausses données, aucune connexion à Outlook.</div>
 <aside id="panel" hidden role="dialog" aria-label="Mails reportés"><div><h3>Plus tard</h3><ul id="llist"></ul><button id="pall">Tout remettre</button> <button id="pclose">Fermer</button></div></aside>
 <script>
+const BUILD='20261203-1129'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
 const MAILS = [
   ["Équipe MiiL","Réunion de projet déplacée à jeudi 14h","Bonjour à tous, la réunion d'équipe est déplacée à jeudi 14h en salle B. Merci de confirmer votre présence avant mercredi soir.","09:12"],
   ["Secrétariat UCLouvain","Rappel : note de frais à rentrer avant vendredi","Votre note de frais de novembre n'est pas encore validée. Merci de la compléter avant vendredi pour être remboursé ce mois-ci.","08:47"],
@@ -185,6 +186,14 @@ addEventListener('keydown',e=>{
 const setD=d=>{document.body.dataset.d=d;document.querySelectorAll('#themes button').forEach(b=>b.classList.toggle('on',b.dataset.d==d))};
 document.querySelectorAll('#themes button').forEach(b=>b.onclick=()=>setD(b.dataset.d));
 setD(new URLSearchParams(location.search).get('d')||'1');
+// À chaque retour dans l'app, recharge si le site porte un autre BUILD (la progression est gardée par localStorage)
+async function checkUpdate(){try{
+  const t=await(await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'})).text();
+  const v=(t.match(/BUILD='(\d[^']*)'/)||[])[1];
+  if(v&&v!==BUILD&&!busy)location.replace(location.pathname+'?v='+v);
+}catch(e){}}
+document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'&&checkUpdate());
+checkUpdate();
 // Animation d'ouverture : barres vertes en égaliseur, puis éventail qui devient le paquet
 const intro=$('#intro');let started=false;
 function open(){
