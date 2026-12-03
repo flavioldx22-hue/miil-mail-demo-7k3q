@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#9dbb58">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>MiiL Mail — prototype</title>
+<style>
+/* Identité MiiL uniquement : graphite + vert du logo. 3 directions = body[data-d] (voir docs/DESIGN.md) */
+:root{--green:#9dbb58;--green-d:#6d9437;--ink:#323534;--bg:#fff;--r:18px;--font:system-ui,sans-serif;--shadow:0 8px 24px #0002;--ease:ease}
+body[data-d="2"]{--bg:#f1f6e3;--r:30px;--font:"Trebuchet MS",system-ui,sans-serif;--shadow:0 8px 0 #84af4866;--ease:cubic-bezier(.3,1.6,.5,1)}
+body[data-d="3"]{--bg:#f6f6f1;--r:3px;--font:ui-monospace,Menlo,monospace;--shadow:none;background-image:linear-gradient(#0000000d 1px,transparent 1px),linear-gradient(90deg,#0000000d 1px,transparent 1px);background-size:24px 24px}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;background-color:var(--bg);color:var(--ink);font:16px/1.4 var(--font);overflow:hidden}
+header{width:100%;max-width:440px;padding:16px 20px 0;display:flex;justify-content:space-between;align-items:center}
+#stats{font-size:13px;color:#566}
+#bar{width:calc(100% - 40px);max-width:400px;height:6px;border-radius:3px;background:#0001;margin:12px 0}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#acc569,#84af48);border-radius:3px;transition:width .3s}
+#deck{position:relative;width:min(88vw,380px);height:min(60vh,420px);margin-top:8px;touch-action:none}
+.card{touch-action:none;user-select:none;-webkit-user-select:none;position:absolute;inset:0;background:#fff;border-radius:var(--r);border-top:6px solid var(--green);padding:22px;box-shadow:var(--shadow);transition:transform .25s var(--ease),opacity .25s;display:flex;flex-direction:column;gap:6px;overflow:auto}
+body[data-d="3"] .card{border:2px solid var(--ink);border-top:6px solid var(--green)}
+.card.top{cursor:grab;animation:reveal .45s var(--ease) backwards}
+.card.deal{animation:deal .6s var(--ease) backwards}
+.card .from{font-weight:700;color:var(--green-d)}.card .time{font-size:12px;color:#789}
+.card h2{margin:4px 0 8px;font-size:20px}.card p{margin:0;color:#334}
+.card .more{display:none;margin-top:8px}.card.open .more{display:block}.card.open .prev{display:none}.card.open{touch-action:pan-y}
+.stamp{position:absolute;top:18px;right:18px;font-weight:800;padding:2px 10px;border:3px solid;border-radius:8px;opacity:0;transform:rotate(8deg)}
+@keyframes reveal{from{transform:perspective(900px) rotateY(90deg)}to{transform:perspective(900px) rotateY(0)}}
+@keyframes deal{from{transform:translateY(-120px) scale(.2);opacity:0}to{transform:none;opacity:1}}
+#actions{display:flex;gap:10px;margin:22px 0 8px}
+button{font:600 14px var(--font);border:0;border-radius:var(--r);padding:12px 16px;background:#fff;color:var(--ink);box-shadow:0 2px 8px #0002;cursor:pointer}
+body[data-d="3"] button{border:2px solid var(--ink);box-shadow:none;padding:12px 10px;font-size:12px}
+button{white-space:nowrap}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button.read{background:var(--green)}button.later{background:var(--ink);color:#fff}
+#hint{font-size:12px;color:#678;text-align:center;padding:0 20px}
+#themes{display:flex;gap:6px;margin-top:10px}#themes button{padding:6px 12px;font-size:12px}#themes .on{background:var(--ink);color:#fff}
+#end{display:none;text-align:center;padding:40px 20px}
+#sum{display:flex;gap:18px;justify-content:center;align-items:flex-end;margin:24px 0}.b{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}.b i{width:34px;border-radius:6px;transform-origin:bottom;animation:rise .6s var(--ease) backwards}
+@keyframes rise{from{transform:scaleY(0)}}
+@keyframes bump{50%{transform:scale(1.15)}}#stats.bump{animation:bump .3s}
+#hd{text-align:right}#laterbtn{padding:4px 10px;font-size:12px;margin-top:4px}
+#panel{position:fixed;inset:0;background:#0006;display:flex;align-items:flex-end;justify-content:center;z-index:8}#panel[hidden]{display:none}
+#panel>div{background:#fff;width:min(100%,440px);border-radius:var(--r) var(--r) 0 0;padding:20px;max-height:70vh;overflow:auto}
+#llist{list-style:none;margin:0 0 14px;padding:0}#llist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #0001}
+/* Ouverture : la forme verte du logo apparaît, puis inonde l'écran de vert et révèle le paquet */
+#intro{position:fixed;inset:0;background:#fff;display:flex;align-items:center;justify-content:center;z-index:9;cursor:pointer;transition:background .5s,opacity .4s}
+#intro svg{width:130px;animation:grow .8s var(--ease) both}
+#intro.go{background:linear-gradient(135deg,#acc569,#84af48)}
+#intro.go svg{opacity:0;transition:opacity .3s}
+#intro.out{opacity:0;pointer-events:none}
+@keyframes grow{from{transform:scale(.1) rotate(-14deg);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="intro" aria-label="Ouverture"><svg viewBox="0 0 100 68"><defs><linearGradient id="g" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#acc569"/><stop offset="1" stop-color="#84af48"/></linearGradient></defs><path fill="url(#g)" d="M0 44Q0 38 6 38H34Q40 38 40 32V24Q40 0 64 0H94Q100 0 100 6V24Q100 30 94 30H70Q60 30 60 40V62Q60 68 54 68H6Q0 68 0 62Z"/></svg></div>
+<header>
+  <img class="logo" src="logo.png" alt="MiiL, Media innovation &amp; intelligibility Lab" style="height:56px;mix-blend-mode:multiply">
+  <div id="hd"><div id="stats"></div><button id="laterbtn"></button></div>
+</header>
+<div id="bar"><i></i></div>
+<main id="deck" aria-live="polite"></main>
+<div id="end"><h2>Paquet terminé 🎉</h2><div id="sum"></div><button id="reopen" class="read" hidden></button> <button onclick="start()">Rejouer</button></div>
+<div id="actions">
+  <button data-a="pass">← Passer</button>
+  <button class="later" data-a="later">↑ Plus tard</button>
+  <button class="read" data-a="read">Lu →</button>
+  <button data-a="undo">↶ Annuler</button>
+</div>
+<div id="hint"><div id="themes" role="group" aria-label="Direction de design"><button data-d="1">Sobre</button><button data-d="2">Joueur</button><button data-d="3">Lab</button></div><br>Clavier : ← → ↑ · Espace = ouvrir le mail · Retour arrière = annuler · glissez la carte<br>Prototype avec de fausses données, aucune connexion à Outlook.</div>
+<aside id="panel" hidden role="dialog" aria-label="Mails reportés"><div><h3>Plus tard</h3><ul id="llist"></ul><button id="pall">Tout remettre</button> <button id="pclose">Fermer</button></div></aside>
+<script>
+const MAILS = [
+  ["Équipe MiiL","Réunion de projet déplacée à jeudi 14h","Bonjour à tous, la réunion d'équipe est déplacée à jeudi 14h en salle B. Merci de confirmer votre présence avant mercredi soir.","09:12"],
+  ["Secrétariat UCLouvain","Rappel : note de frais à rentrer avant vendredi","Votre note de frais de novembre n'est pas encore validée. Merci de la compléter avant vendredi pour être remboursé ce mois-ci.","08:47"],
+  ["Interreg Info","Newsletter : appels à projets de décembre","Découvrez les nouveaux appels, les dates limites et les témoignages de porteurs de projets transfrontaliers.","08:30"],
+  ["Camille D.","Relecture de l'article ?","Tu aurais le temps de relire l'article sur l'intelligibilité des interfaces ? Pas urgent, mais ce serait top avant la fin du mois.","Hier"],
+  ["Service informatique","Maintenance de la messagerie samedi","La messagerie sera indisponible samedi de 6h à 8h pour maintenance. Aucune action requise de votre part.","Hier"],
+  ["Louis M.","Retour sur les ateliers utilisateurs","Voici la synthèse des 3 ateliers : les participants demandent des consignes plus claires et moins de jargon. Détails en pièce jointe.","Lun."],
+  ["Revue scientifique","Votre abonnement arrive à échéance","Votre accès expire dans 7 jours. Renouvelez-le pour continuer à consulter les numéros récents.","Lun."],
+  ["Flavio","Idée d'app pour ouvrir les mails ?","Salut ! J'aimerais vous montrer un prototype d'app ludique pour ouvrir ses mails. Quelqu'un de dispo pour un retour la semaine prochaine ?","Ven."]
+];
+const $=s=>document.querySelector(s), deck=$('#deck');
+let q, read, later, passed, hist, busy;
+const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+const ALL=MAILS.map((m,i)=>({id:i,from:m[0],subject:m[1],body:m[2],time:m[3]})), KEY='miilmail-v1';
+// Progression gardée dans le navigateur (localStorage) ; ignorée si absente ou incohérente
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({q:q.map(m=>m.id),read:read.map(m=>m.id),later:later.map(m=>m.id),passed,hist:hist.map(h=>[h.a,h.m.id])}))}catch(e){}};
+function load(){try{
+  const d=JSON.parse(localStorage.getItem(KEY)),ids=[...d.q,...d.read,...d.later];
+  if(ids.length!=ALL.length||new Set(ids).size!=ALL.length||!ids.every(i=>ALL[i]))return null;
+  const M=i=>ALL[i];return{q:d.q.map(M),read:d.read.map(M),later:d.later.map(M),passed:+d.passed||0,hist:d.hist.filter(h=>ALL[h[1]]).map(h=>({a:h[0],m:ALL[h[1]]}))};
+}catch(e){return null}}
+function start(resume){
+  const d=resume&&load();
+  q=d?d.q:[...ALL];read=d?d.read:[];later=d?d.later:[];passed=d?d.passed:0;hist=d?d.hist:[];busy=false;
+  render(true);
+}
+function render(deal){
+  const st=$('#stats');st.textContent=`${q.length} à ouvrir · ${read.length} lus`;st.classList.remove('bump');void st.offsetWidth;st.classList.add('bump');
+  $('#laterbtn').textContent=`🕑 Plus tard (${later.length})`;
+  save();
+  const done=!q.length;
+  deck.style.display=done?'none':'block';$('#actions').style.display=done?'none':'flex';$('#hint').style.display=done?'none':'block';$('#end').style.display=done?'block':'none';
+  $('#bar i').style.width=100*(MAILS.length-q.length)/MAILS.length+'%';
+  deck.innerHTML='';
+  if(done){
+    const ro=$('#reopen');ro.hidden=!later.length;ro.textContent=`🕑 Rouvrir ${later.length>1?'les '+later.length+' mails':'le mail'} à plus tard`;
+    const mx=Math.max(1,read.length,later.length,passed);
+    $('#sum').innerHTML=[['Lus',read.length,'var(--green)'],['Plus tard',later.length,'var(--ink)'],['Passages',passed,'#bbb']].map(([l,n,c],i)=>`<div class="b"><i style="height:${20+100*n/mx}px;background:${c};animation-delay:${i*.15}s"></i><b>${n}</b><span>${l}</span></div>`).join('');
+    return;
+  }
+  q.slice(0,3).reverse().forEach((m,k,a)=>{
+    const depth=a.length-1-k, c=document.createElement('div');
+    c.className='card'+(depth==0?' top':'')+(deal?' deal':'');
+    if(deal)c.style.animationDelay=(depth==0?.5:.15*(2-depth))+'s';
+    c.style.transform=`translateY(${depth*10}px) scale(${1-depth*.04})`;
+    c.innerHTML=`<div class="stamp"></div><span class="from">${esc(m.from)}</span><span class="time">${m.time}</span><h2>${esc(m.subject)}</h2><p class="prev">${esc(m.body.slice(0,70))}…</p><p class="more">${esc(m.body)}</p>`;
+    deck.append(c);
+  });
+  bindDrag(deck.querySelector('.top'));
+}
+function act(a,dx=0){
+  if(busy||!q.length)return; busy=true;
+  const c=deck.querySelector('.top'), m=q[0];
+  const t={read:'translateX(130%) rotate(18deg)',pass:'translateX(-130%) rotate(-18deg)',later:'translateY(-130%)'}[a];
+  const sp=c.querySelector('.stamp'),k=a=='read'?['LU','var(--green-d)']:a=='later'?['PLUS TARD','var(--ink)']:['PASSER','#888'];
+  sp.textContent=k[0];sp.style.color=sp.style.borderColor=k[1];sp.style.opacity=1;
+  navigator.vibrate&&navigator.vibrate(15); // Android seulement: iOS Safari ne vibre pas
+  c.style.transform=t;c.style.opacity=0;c.style.animation='none';
+  setTimeout(()=>{
+    hist.push({a,m});q.shift();
+    if(a=='read')read.push(m);else if(a=='later')later.push(m);else{passed++;q.push(m)}
+    busy=false;render();
+  },250);
+}
+function undo(){
+  const h=hist.pop(); if(!h||busy)return;
+  ({read:()=>read.pop(),later:()=>later.pop(),pass:()=>{passed--;q.pop()}})[h.a]();
+  q.unshift(h.m);render();
+}
+function bindDrag(c){
+  let x0,y0,drag=false,dx=0,dy=0;
+  const stamp=c.querySelector('.stamp');
+  c.onpointerdown=e=>{x0=e.clientX;y0=e.clientY;drag=true;c.setPointerCapture(e.pointerId);c.style.transition='none';c.style.animation='none'};
+  c.onpointermove=e=>{
+    if(!drag)return;dx=e.clientX-x0;dy=e.clientY-y0;
+    c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/15}deg)`;
+    const [txt,col]=dy<-60&&Math.abs(dy)>Math.abs(dx)?['PLUS TARD','var(--ink)']:dx>40?['LU','var(--green-d)']:dx<-40?['PASSER','#888']:['',''];
+    stamp.textContent=txt;stamp.style.color=stamp.style.borderColor=col;stamp.style.opacity=txt?1:0;
+  };
+  c.onpointercancel=()=>{drag=false;c.style.transition='';c.style.transform='';stamp.style.opacity=0};
+  c.onpointerup=()=>{
+    if(!drag)return;drag=false;c.style.transition='';
+    if(Math.abs(dx)<6&&Math.abs(dy)<6){c.classList.toggle('open');stamp.style.opacity=0;c.style.transform='';return}
+    if(dy<-100&&Math.abs(dy)>Math.abs(dx))act('later');
+    else if(dx>100)act('read');else if(dx<-100)act('pass');
+    else{c.style.transform='';stamp.style.opacity=0}
+    dx=dy=0;
+  };
+}
+function openPanel(){
+  $('#llist').innerHTML=later.length?later.map((m,i)=>`<li><span><b>${esc(m.subject)}</b><br><small>${esc(m.from)}</small></span><button data-i="${i}">Remettre</button></li>`).join(''):'<li>Rien de reporté pour l\'instant.</li>';
+  $('#pall').hidden=!later.length;$('#panel').hidden=false;
+}
+function reopenLater(){q.unshift(...later);const s=new Set(later);hist=hist.filter(h=>!s.has(h.m));later=[];$('#panel').hidden=true;render(true)}
+$('#reopen').onclick=$('#pall').onclick=reopenLater;
+$('#llist').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;const [m]=later.splice(i,1);hist=hist.filter(h=>h.m!==m);q.unshift(m);$('#panel').hidden=true;render()};
+$('#pclose').onclick=()=>$('#panel').hidden=true;
+$('#laterbtn').onclick=openPanel;
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>b.dataset.a=='undo'?undo():act(b.dataset.a));
+addEventListener('keydown',e=>{
+  if(!$('#panel').hidden){if(e.key==='Escape')$('#panel').hidden=true;return}
+  const k={ArrowRight:'read',ArrowLeft:'pass',ArrowUp:'later'}[e.key];
+  if(k){e.preventDefault();act(k)}
+  else if(e.key==='Backspace'||e.key==='u')undo();
+  else if(e.key===' '){e.preventDefault();const t=deck.querySelector('.top');t&&t.classList.toggle('open')}
+});
+const setD=d=>{document.body.dataset.d=d;document.querySelectorAll('#themes button').forEach(b=>b.classList.toggle('on',b.dataset.d==d))};
+document.querySelectorAll('#themes button').forEach(b=>b.onclick=()=>setD(b.dataset.d));
+setD(new URLSearchParams(location.search).get('d')||'1');
+// Animation d'ouverture : barres vertes en égaliseur, puis éventail qui devient le paquet
+const intro=$('#intro');let started=false;
+function open(){
+  if(started)return;started=true;intro.classList.add('go');
+  setTimeout(()=>{intro.classList.add('out');start(true)},600);
+}
+intro.onclick=open;setTimeout(open,1600);
+</script>
+</body>
+</html>
