@@ -68,12 +68,11 @@ button.read{background:var(--green)}button.later{background:var(--ink);color:#ff
 <main id="deck" aria-live="polite"></main>
 <div id="end"><h2>Paquet terminé 🎉</h2><div id="sum"></div><button id="reopen" class="read" hidden></button> <button onclick="start()">Rejouer</button></div>
 <div id="actions">
-  <button data-a="pass">← Passer</button>
   <button class="later" data-a="later">↑ Plus tard</button>
   <button class="read" data-a="read">Lu →</button>
   <button data-a="undo">↶ Annuler</button>
 </div>
-<div id="hint"><div id="themes" role="group" aria-label="Direction de design"><button data-d="1">Sobre</button><button data-d="2">Joueur</button><button data-d="3">Lab</button></div><br>Clavier : ← → ↑ · Espace = ouvrir le mail · Retour arrière = annuler · glissez la carte<br>Prototype avec de fausses données, aucune connexion à Outlook.</div>
+<div id="hint"><div id="themes" role="group" aria-label="Direction de design"><button data-d="1">Sobre</button><button data-d="2">Joueur</button><button data-d="3">Lab</button></div><br>Clavier : → Lu · ↑ Plus tard · Espace = ouvrir le mail · Retour arrière = annuler · glissez la carte<br>Prototype avec de fausses données, aucune connexion à Outlook.</div>
 <aside id="panel" hidden role="dialog" aria-label="Mails reportés"><div><h3>Plus tard</h3><ul id="llist"></ul><button id="pall">Tout remettre</button> <button id="pclose">Fermer</button></div></aside>
 <script>
 const MAILS = [
@@ -87,20 +86,20 @@ const MAILS = [
   ["Flavio","Idée d'app pour ouvrir les mails ?","Salut ! J'aimerais vous montrer un prototype d'app ludique pour ouvrir ses mails. Quelqu'un de dispo pour un retour la semaine prochaine ?","Ven."]
 ];
 const $=s=>document.querySelector(s), deck=$('#deck');
-let q, read, later, passed, hist, busy;
+let q, read, later, hist, busy;
 const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
-const ALL=MAILS.map((m,i)=>({id:i,from:m[0],subject:m[1],body:m[2],time:m[3]})), KEY='miilmail-v1';
+const ALL=MAILS.map((m,i)=>({id:i,from:m[0],subject:m[1],body:m[2],time:m[3]})), KEY='miilmail-v2';
 // Progression gardée dans le navigateur (localStorage) ; ignorée si absente ou incohérente
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({q:q.map(m=>m.id),read:read.map(m=>m.id),later:later.map(m=>m.id),passed,hist:hist.map(h=>[h.a,h.m.id])}))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({q:q.map(m=>m.id),read:read.map(m=>m.id),later:later.map(m=>m.id),hist:hist.map(h=>[h.a,h.m.id])}))}catch(e){}};
 function load(){try{
   const d=JSON.parse(localStorage.getItem(KEY)),ids=[...d.q,...d.read,...d.later];
   if(ids.length!=ALL.length||new Set(ids).size!=ALL.length||!ids.every(i=>ALL[i]))return null;
-  const M=i=>ALL[i];return{q:d.q.map(M),read:d.read.map(M),later:d.later.map(M),passed:+d.passed||0,hist:d.hist.filter(h=>ALL[h[1]]).map(h=>({a:h[0],m:ALL[h[1]]}))};
+  const M=i=>ALL[i];return{q:d.q.map(M),read:d.read.map(M),later:d.later.map(M),hist:d.hist.filter(h=>ALL[h[1]]&&(h[0]=='read'||h[0]=='later')).map(h=>({a:h[0],m:ALL[h[1]]}))};
 }catch(e){return null}}
 function start(resume){
   const d=resume&&load();
-  q=d?d.q:[...ALL];read=d?d.read:[];later=d?d.later:[];passed=d?d.passed:0;hist=d?d.hist:[];busy=false;
+  q=d?d.q:[...ALL];read=d?d.read:[];later=d?d.later:[];hist=d?d.hist:[];busy=false;
   render(true);
 }
 function render(deal){
@@ -113,8 +112,8 @@ function render(deal){
   deck.innerHTML='';
   if(done){
     const ro=$('#reopen');ro.hidden=!later.length;ro.textContent=`🕑 Rouvrir ${later.length>1?'les '+later.length+' mails':'le mail'} à plus tard`;
-    const mx=Math.max(1,read.length,later.length,passed);
-    $('#sum').innerHTML=[['Lus',read.length,'var(--green)'],['Plus tard',later.length,'var(--ink)'],['Passages',passed,'#bbb']].map(([l,n,c],i)=>`<div class="b"><i style="height:${20+100*n/mx}px;background:${c};animation-delay:${i*.15}s"></i><b>${n}</b><span>${l}</span></div>`).join('');
+    const mx=Math.max(1,read.length,later.length);
+    $('#sum').innerHTML=[['Lus',read.length,'var(--green)'],['Plus tard',later.length,'var(--ink)']].map(([l,n,c],i)=>`<div class="b"><i style="height:${20+100*n/mx}px;background:${c};animation-delay:${i*.15}s"></i><b>${n}</b><span>${l}</span></div>`).join('');
     return;
   }
   q.slice(0,3).reverse().forEach((m,k,a)=>{
@@ -130,20 +129,20 @@ function render(deal){
 function act(a,dx=0){
   if(busy||!q.length)return; busy=true;
   const c=deck.querySelector('.top'), m=q[0];
-  const t={read:'translateX(130%) rotate(18deg)',pass:'translateX(-130%) rotate(-18deg)',later:'translateY(-130%)'}[a];
-  const sp=c.querySelector('.stamp'),k=a=='read'?['LU','var(--green-d)']:a=='later'?['PLUS TARD','var(--ink)']:['PASSER','#888'];
+  const t={read:'translateX(130%) rotate(18deg)',later:'translateY(-130%)'}[a];
+  const sp=c.querySelector('.stamp'),k=a=='read'?['LU','var(--green-d)']:['PLUS TARD','var(--ink)'];
   sp.textContent=k[0];sp.style.color=sp.style.borderColor=k[1];sp.style.opacity=1;
   navigator.vibrate&&navigator.vibrate(15); // Android seulement: iOS Safari ne vibre pas
   c.style.transform=t;c.style.opacity=0;c.style.animation='none';
   setTimeout(()=>{
     hist.push({a,m});q.shift();
-    if(a=='read')read.push(m);else if(a=='later')later.push(m);else{passed++;q.push(m)}
+    (a=='read'?read:later).push(m);
     busy=false;render();
   },250);
 }
 function undo(){
   const h=hist.pop(); if(!h||busy)return;
-  ({read:()=>read.pop(),later:()=>later.pop(),pass:()=>{passed--;q.pop()}})[h.a]();
+  (h.a=='read'?read:later).pop();
   q.unshift(h.m);render();
 }
 function bindDrag(c){
@@ -153,7 +152,7 @@ function bindDrag(c){
   c.onpointermove=e=>{
     if(!drag)return;dx=e.clientX-x0;dy=e.clientY-y0;
     c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/15}deg)`;
-    const [txt,col]=dy<-60&&Math.abs(dy)>Math.abs(dx)?['PLUS TARD','var(--ink)']:dx>40?['LU','var(--green-d)']:dx<-40?['PASSER','#888']:['',''];
+    const [txt,col]=dy<-60&&Math.abs(dy)>Math.abs(dx)?['PLUS TARD','var(--ink)']:dx>40?['LU','var(--green-d)']:['',''];
     stamp.textContent=txt;stamp.style.color=stamp.style.borderColor=col;stamp.style.opacity=txt?1:0;
   };
   c.onpointercancel=()=>{drag=false;c.style.transition='';c.style.transform='';stamp.style.opacity=0};
@@ -161,7 +160,7 @@ function bindDrag(c){
     if(!drag)return;drag=false;c.style.transition='';
     if(Math.abs(dx)<6&&Math.abs(dy)<6){c.classList.toggle('open');stamp.style.opacity=0;c.style.transform='';return}
     if(dy<-100&&Math.abs(dy)>Math.abs(dx))act('later');
-    else if(dx>100)act('read');else if(dx<-100)act('pass');
+    else if(dx>100)act('read');
     else{c.style.transform='';stamp.style.opacity=0}
     dx=dy=0;
   };
@@ -178,7 +177,7 @@ $('#laterbtn').onclick=openPanel;
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>b.dataset.a=='undo'?undo():act(b.dataset.a));
 addEventListener('keydown',e=>{
   if(!$('#panel').hidden){if(e.key==='Escape')$('#panel').hidden=true;return}
-  const k={ArrowRight:'read',ArrowLeft:'pass',ArrowUp:'later'}[e.key];
+  const k={ArrowRight:'read',ArrowUp:'later'}[e.key];
   if(k){e.preventDefault();act(k)}
   else if(e.key==='Backspace'||e.key==='u')undo();
   else if(e.key===' '){e.preventDefault();const t=deck.querySelector('.top');t&&t.classList.toggle('open')}
