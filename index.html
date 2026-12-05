@@ -31,7 +31,15 @@ header{width:100%;background:#fff;border-bottom:1px solid var(--line);display:fl
 .from{display:block;font-weight:700;line-height:1.2}.time{display:block;font-size:13px;color:var(--soft)}
 .card h2{margin:8px 0 0;font-size:22px;line-height:1.25;letter-spacing:-.01em}
 .card p{margin:0;color:var(--soft)}
-.card .more{display:none;color:var(--ink)}.card.open .more{display:block}.card.open .prev{display:none}.card.open{touch-action:pan-y}
+.txt{display:grid}.txt>p{grid-area:1/1}
+.card .more{visibility:hidden;color:var(--ink)}.card.open{touch-action:pan-y}
+/* Balayage : la bande verte (profil en marche du logo) traverse la carte; le texte se dévoile derrière son bord arrière. Même durée, linéaire, pour rester synchronisés */
+.card.open .more{visibility:visible;animation:uncover .6s linear both}
+.card.open .prev{animation:hide .01s .25s forwards}
+.sweep{position:absolute;top:0;bottom:0;left:0;width:70%;z-index:2;pointer-events:none;background:linear-gradient(135deg,#acc569,#84af48);clip-path:polygon(0 0,100% 0,100% 38%,62% 38%,62% 100%,0 100%);animation:sweep .6s linear both}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(143%)}}
+@keyframes uncover{0%,41%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0)}}
+@keyframes hide{to{opacity:0}}
 .stamp{position:absolute;top:22px;right:22px;font-weight:800;font-size:14px;letter-spacing:.1em;padding:3px 10px;border:2px solid;border-radius:8px;background:#fff;opacity:0;transform:rotate(8deg)}
 @keyframes reveal{from{transform:perspective(900px) rotateY(90deg)}to{transform:perspective(900px) rotateY(0)}}
 @keyframes deal{from{transform:translateY(-120px) scale(.2);opacity:0}to{transform:none;opacity:1}}
@@ -62,7 +70,7 @@ button.read{background:linear-gradient(135deg,#acc569,#84af48);border-color:tran
 #intro.go svg{opacity:0;transition:opacity .3s}
 #intro.out{opacity:0;pointer-events:none}
 @keyframes grow{from{transform:scale(.1) rotate(-14deg);opacity:0}to{transform:none;opacity:1}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.sweep{display:none}.card.open .prev{visibility:hidden}}
 </style>
 </head>
 <body>
@@ -83,7 +91,7 @@ button.read{background:linear-gradient(135deg,#acc569,#84af48);border-color:tran
 <div id="hint"><span id="kbd">→ Lu · ↑ Plus tard · Espace ouvre le mail · Retour arrière annule<br></span>Prototype · faux mails, aucune connexion à Outlook</div>
 <aside id="panel" hidden role="dialog" aria-label="Mails reportés"><div><h3>Plus tard</h3><ul id="llist"></ul><button id="pall">Tout remettre</button> <button id="pclose">Fermer</button></div></aside>
 <script>
-const BUILD='20261205-1918'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
+const BUILD='20261205-1937'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
 const MAILS = [
   ["Équipe MiiL","Réunion de projet déplacée à jeudi 14h","Bonjour à tous, la réunion d'équipe est déplacée à jeudi 14h en salle B. Merci de confirmer votre présence avant mercredi soir.","09:12"],
   ["Secrétariat UCLouvain","Rappel : note de frais à rentrer avant vendredi","Votre note de frais de novembre n'est pas encore validée. Merci de la compléter avant vendredi pour être remboursé ce mois-ci.","08:47"],
@@ -130,7 +138,7 @@ function render(deal){
     c.className='card'+(depth==0?' top':'')+(deal?' deal':'');
     if(deal)c.style.animationDelay=(depth==0?.5:.15*(2-depth))+'s';
     c.style.transform=`translateY(${depth*10}px) scale(${1-depth*.04})`;
-    c.innerHTML=`<div class="stamp"></div><div class="head"><span class="av">${esc(m.from[0])}</span><div><span class="from">${esc(m.from)}</span><span class="time">${m.time}</span></div></div><h2>${esc(m.subject)}</h2><p class="prev">${esc(m.body.slice(0,90))}…</p><p class="more">${esc(m.body)}</p>`;
+    c.innerHTML=`<div class="stamp"></div><div class="head"><span class="av">${esc(m.from[0])}</span><div><span class="from">${esc(m.from)}</span><span class="time">${m.time}</span></div></div><h2>${esc(m.subject)}</h2><div class="txt"><p class="prev">${esc(m.body.slice(0,90))}…</p><p class="more">${esc(m.body)}</p></div>`;
     deck.append(c);
   });
   bindDrag(deck.querySelector('.top'));
@@ -154,6 +162,10 @@ function undo(){
   (h.a=='read'?read:later).pop();
   q.unshift(h.m);render();
 }
+function toggleOpen(c){
+  if(!c.classList.toggle('open'))return;
+  const w=document.createElement('div');w.className='sweep';w.onanimationend=()=>w.remove();c.append(w);
+}
 function bindDrag(c){
   let x0,y0,drag=false,dx=0,dy=0;
   const stamp=c.querySelector('.stamp');
@@ -167,7 +179,7 @@ function bindDrag(c){
   c.onpointercancel=()=>{drag=false;c.style.transition='';c.style.transform='';stamp.style.opacity=0};
   c.onpointerup=()=>{
     if(!drag)return;drag=false;c.style.transition='';
-    if(Math.abs(dx)<6&&Math.abs(dy)<6){c.classList.toggle('open');stamp.style.opacity=0;c.style.transform='';return}
+    if(Math.abs(dx)<6&&Math.abs(dy)<6){toggleOpen(c);stamp.style.opacity=0;c.style.transform='';return}
     if(dy<-100&&Math.abs(dy)>Math.abs(dx))act('later');
     else if(dx>100)act('read');
     else{c.style.transform='';stamp.style.opacity=0}
@@ -189,7 +201,7 @@ addEventListener('keydown',e=>{
   const k={ArrowRight:'read',ArrowUp:'later'}[e.key];
   if(k){e.preventDefault();act(k)}
   else if(e.key==='Backspace'||e.key==='u')undo();
-  else if(e.key===' '){e.preventDefault();const t=deck.querySelector('.top');t&&t.classList.toggle('open')}
+  else if(e.key===' '){e.preventDefault();const t=deck.querySelector('.top');t&&toggleOpen(t)}
 });
 // À chaque retour dans l'app, recharge si le site porte un autre BUILD (la progression est gardée par localStorage)
 async function checkUpdate(){try{
