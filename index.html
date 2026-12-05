@@ -36,9 +36,9 @@ header{width:100%;background:#fff;border-bottom:1px solid var(--line);display:fl
 .txt{display:grid}.txt>p{grid-area:1/1}
 .card .more{visibility:hidden;color:var(--ink)}.card.open{touch-action:pan-y}
 /* Balayage : la bande verte (profil en marche du logo) traverse la carte; le texte se dévoile derrière son bord arrière. Même durée, linéaire, pour rester synchronisés */
-.card.open .more{visibility:visible;animation:uncover .6s linear both}
-.card.open .prev{animation:hide .01s .25s forwards}
-.sweep{position:absolute;top:0;bottom:0;left:0;width:70%;z-index:2;pointer-events:none;background:linear-gradient(135deg,#acc569,#84af48);clip-path:polygon(0 0,100% 0,100% 38%,62% 38%,62% 100%,0 100%);animation:sweep .6s linear both}
+.card.open .more{visibility:visible;animation:uncover var(--sw,.6s) linear both}
+.card.open .prev{animation:hide .01s calc(var(--sw,.6s)*.42) forwards}
+.sweep{position:absolute;top:0;bottom:0;left:0;width:70%;z-index:2;pointer-events:none;background:linear-gradient(135deg,#acc569,#84af48);clip-path:polygon(0 0,100% 0,100% 38%,62% 38%,62% 100%,0 100%);animation:sweep var(--sw,.6s) linear both}
 @keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(143%)}}
 @keyframes uncover{0%,41%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0)}}
 @keyframes hide{to{opacity:0}}
@@ -93,7 +93,7 @@ button.read{background:linear-gradient(135deg,#acc569,#84af48);border-color:tran
 <div id="hint"><span id="kbd">→ Lu · ↑ Plus tard · Espace ouvre le mail · Retour arrière annule<br></span>Prototype · faux mails, aucune connexion à Outlook</div>
 <aside id="panel" hidden role="dialog" aria-label="Mails reportés"><div><h3>Plus tard</h3><ul id="llist"></ul><button id="pall">Tout remettre</button> <button id="pclose">Fermer</button></div></aside>
 <script>
-const BUILD='20261205-1953'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
+const BUILD='20261205-1956'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
 const MAILS = [
   ["Équipe MiiL","Réunion de projet déplacée à jeudi 14h","Bonjour à tous, la réunion d'équipe est déplacée à jeudi 14h en salle B. Merci de confirmer votre présence avant mercredi soir.","09:12"],
   ["Secrétariat UCLouvain","Rappel : note de frais à rentrer avant vendredi","Votre note de frais de novembre n'est pas encore validée. Merci de la compléter avant vendredi pour être remboursé ce mois-ci.","08:47"],
@@ -165,8 +165,10 @@ function undo(){
   (h.a=='read'?read:later).pop();
   q.unshift(h.m);render();
 }
+let opens=0; // shortcut: compteur gardé en mémoire seulement (repart de zéro au rechargement), à persister si le MiiL veut le comportement entre séances
 function toggleOpen(c){
   if(!c.classList.toggle('open'))return;
+  c.style.setProperty('--sw',++opens>3?'.3s':'.6s'); // 3 premières ouvertures: 0,6 s, ensuite 0,3 s
   const w=document.createElement('div');w.className='sweep';w.onanimationend=()=>w.remove();c.append(w);
 }
 function bindDrag(c){
