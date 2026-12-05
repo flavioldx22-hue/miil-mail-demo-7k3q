@@ -30,7 +30,7 @@ header{width:100%;background:#fff;border-bottom:1px solid var(--line);display:fl
 .av{width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
 .from{display:block;font-weight:700;line-height:1.2}.time{display:block;font-size:13px;color:var(--soft)}
 .card h2{margin:8px 0 0;font-size:22px;line-height:1.25;letter-spacing:-.01em}
-.card p{margin:0;color:var(--soft)}
+.card p{margin:0;color:var(--soft)}.card .prev{font-size:15px;font-weight:600;letter-spacing:.02em}
 .txt{display:grid}.txt>p{grid-area:1/1}
 .card .more{visibility:hidden;color:var(--ink)}.card.open{touch-action:pan-y}
 /* Balayage : la bande verte (profil en marche du logo) traverse la carte; le texte se dévoile derrière son bord arrière. Même durée, linéaire, pour rester synchronisés */
@@ -91,7 +91,7 @@ button.read{background:linear-gradient(135deg,#acc569,#84af48);border-color:tran
 <div id="hint"><span id="kbd">→ Lu · ↑ Plus tard · Espace ouvre le mail · Retour arrière annule<br></span>Prototype · faux mails, aucune connexion à Outlook</div>
 <aside id="panel" hidden role="dialog" aria-label="Mails reportés"><div><h3>Plus tard</h3><ul id="llist"></ul><button id="pall">Tout remettre</button> <button id="pclose">Fermer</button></div></aside>
 <script>
-const BUILD='20261205-1937'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
+const BUILD='20261205-1941'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
 const MAILS = [
   ["Équipe MiiL","Réunion de projet déplacée à jeudi 14h","Bonjour à tous, la réunion d'équipe est déplacée à jeudi 14h en salle B. Merci de confirmer votre présence avant mercredi soir.","09:12"],
   ["Secrétariat UCLouvain","Rappel : note de frais à rentrer avant vendredi","Votre note de frais de novembre n'est pas encore validée. Merci de la compléter avant vendredi pour être remboursé ce mois-ci.","08:47"],
@@ -138,7 +138,7 @@ function render(deal){
     c.className='card'+(depth==0?' top':'')+(deal?' deal':'');
     if(deal)c.style.animationDelay=(depth==0?.5:.15*(2-depth))+'s';
     c.style.transform=`translateY(${depth*10}px) scale(${1-depth*.04})`;
-    c.innerHTML=`<div class="stamp"></div><div class="head"><span class="av">${esc(m.from[0])}</span><div><span class="from">${esc(m.from)}</span><span class="time">${m.time}</span></div></div><h2>${esc(m.subject)}</h2><div class="txt"><p class="prev">${esc(m.body.slice(0,90))}…</p><p class="more">${esc(m.body)}</p></div>`;
+    c.innerHTML=`<div class="stamp"></div><div class="head"><span class="av">${esc(m.from[0])}</span><div><span class="from">${esc(m.from)}</span><span class="time">${m.time}</span></div></div><h2>${esc(m.subject)}</h2><div class="txt"><p class="prev">Touchez pour ouvrir</p><p class="more">${esc(m.body)}</p></div>`;
     deck.append(c);
   });
   bindDrag(deck.querySelector('.top'));
