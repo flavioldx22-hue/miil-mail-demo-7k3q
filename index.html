@@ -24,7 +24,9 @@ header{width:100%;background:#fff;border-bottom:1px solid var(--line);display:fl
 #deck{position:relative;width:min(88vw,380px);height:min(56vh,430px);touch-action:none}
 .card{position:absolute;inset:0;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px;box-shadow:0 1px 2px #3235340d,0 16px 32px -16px #32353440;display:flex;flex-direction:column;gap:10px;overflow:auto;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .25s var(--spring),opacity .25s}
 .card::after{content:"";position:absolute;right:20px;bottom:18px;width:46px;height:31px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 68'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1' y1='1' y2='0'%3E%3Cstop offset='0' stop-color='%23acc569'/%3E%3Cstop offset='1' stop-color='%2384af48'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url%28%23g%29' d='M0 44Q0 38 6 38H34Q40 38 40 32V24Q40 0 64 0H94Q100 0 100 6V24Q100 30 94 30H70Q60 30 60 40V62Q60 68 54 68H6Q0 68 0 62Z'/%3E%3C/svg%3E") no-repeat center/contain;pointer-events:none}
-.card.top{cursor:grab;animation:reveal .45s var(--spring) backwards}
+.card.top{cursor:grab}
+/* Le paquet avance : chaque carte part de la position du cran derrière (--f) vers sa place, 0,22 s */
+.card.adv{animation:adv .22s ease-out}
 .card.deal{animation:deal .6s var(--spring) backwards}
 .head{display:flex;align-items:center;gap:12px}
 .av{width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
@@ -41,7 +43,7 @@ header{width:100%;background:#fff;border-bottom:1px solid var(--line);display:fl
 @keyframes uncover{0%,41%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0)}}
 @keyframes hide{to{opacity:0}}
 .stamp{position:absolute;top:22px;right:22px;font-weight:800;font-size:14px;letter-spacing:.1em;padding:3px 10px;border:2px solid;border-radius:8px;background:#fff;opacity:0;transform:rotate(8deg)}
-@keyframes reveal{from{transform:perspective(900px) rotateY(90deg)}to{transform:perspective(900px) rotateY(0)}}
+@keyframes adv{from{transform:var(--f)}}
 @keyframes deal{from{transform:translateY(-120px) scale(.2);opacity:0}to{transform:none;opacity:1}}
 button{font:600 15px system-ui,sans-serif;border:1.5px solid var(--ink);border-radius:14px;padding:10px 16px;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -91,7 +93,7 @@ button.read{background:linear-gradient(135deg,#acc569,#84af48);border-color:tran
 <div id="hint"><span id="kbd">→ Lu · ↑ Plus tard · Espace ouvre le mail · Retour arrière annule<br></span>Prototype · faux mails, aucune connexion à Outlook</div>
 <aside id="panel" hidden role="dialog" aria-label="Mails reportés"><div><h3>Plus tard</h3><ul id="llist"></ul><button id="pall">Tout remettre</button> <button id="pclose">Fermer</button></div></aside>
 <script>
-const BUILD='20261205-1941'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
+const BUILD='20261205-1948'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
 const MAILS = [
   ["Équipe MiiL","Réunion de projet déplacée à jeudi 14h","Bonjour à tous, la réunion d'équipe est déplacée à jeudi 14h en salle B. Merci de confirmer votre présence avant mercredi soir.","09:12"],
   ["Secrétariat UCLouvain","Rappel : note de frais à rentrer avant vendredi","Votre note de frais de novembre n'est pas encore validée. Merci de la compléter avant vendredi pour être remboursé ce mois-ci.","08:47"],
@@ -135,7 +137,8 @@ function render(deal){
   }
   q.slice(0,3).reverse().forEach((m,k,a)=>{
     const depth=a.length-1-k, c=document.createElement('div');
-    c.className='card'+(depth==0?' top':'')+(deal?' deal':'');
+    c.className='card'+(depth==0?' top':'')+(deal?' deal':' adv');
+    c.style.setProperty('--f',`translateY(${(depth+1)*10}px) scale(${1-(depth+1)*.04})`);
     if(deal)c.style.animationDelay=(depth==0?.5:.15*(2-depth))+'s';
     c.style.transform=`translateY(${depth*10}px) scale(${1-depth*.04})`;
     c.innerHTML=`<div class="stamp"></div><div class="head"><span class="av">${esc(m.from[0])}</span><div><span class="from">${esc(m.from)}</span><span class="time">${m.time}</span></div></div><h2>${esc(m.subject)}</h2><div class="txt"><p class="prev">Touchez pour ouvrir</p><p class="more">${esc(m.body)}</p></div>`;
