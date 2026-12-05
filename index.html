@@ -84,7 +84,7 @@ button.read{background:linear-gradient(135deg,#acc569,#84af48);border-color:tran
 <div id="bar"><i></i></div>
 <div id="stats"></div>
 <main id="deck" aria-live="polite"></main>
-<div id="end"><h2>Paquet terminé</h2><div id="sum"></div><div class="btns"><button id="reopen" class="read" hidden></button><button onclick="start()">Rejouer</button></div></div>
+<div id="end"><h2>Paquet terminé</h2><div id="sum"></div><div class="btns"><button id="reopen" class="read" hidden></button><button onclick="start()">Rouvrir le paquet</button></div></div>
 <div id="actions">
   <button data-a="later">↑ Plus tard</button>
   <button class="read" data-a="read">Lu →</button>
@@ -93,7 +93,7 @@ button.read{background:linear-gradient(135deg,#acc569,#84af48);border-color:tran
 <div id="hint"><span id="kbd">→ Lu · ↑ Plus tard · Espace ouvre le mail · Retour arrière annule<br></span>Prototype · faux mails, aucune connexion à Outlook</div>
 <aside id="panel" hidden role="dialog" aria-label="Mails reportés"><div><h3>Plus tard</h3><ul id="llist"></ul><button id="pall">Tout remettre</button> <button id="pclose">Fermer</button></div></aside>
 <script>
-const BUILD='20261205-1948'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
+const BUILD='20261205-1953'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
 const MAILS = [
   ["Équipe MiiL","Réunion de projet déplacée à jeudi 14h","Bonjour à tous, la réunion d'équipe est déplacée à jeudi 14h en salle B. Merci de confirmer votre présence avant mercredi soir.","09:12"],
   ["Secrétariat UCLouvain","Rappel : note de frais à rentrer avant vendredi","Votre note de frais de novembre n'est pas encore validée. Merci de la compléter avant vendredi pour être remboursé ce mois-ci.","08:47"],
