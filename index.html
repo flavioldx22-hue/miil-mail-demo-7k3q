@@ -24,6 +24,7 @@ header{width:100%;background:#fff;border-bottom:1px solid var(--line);display:fl
 #deck{position:relative;width:min(88vw,380px);height:min(56vh,430px);touch-action:none}
 .card{position:absolute;inset:0;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px;box-shadow:0 1px 2px #3235340d,0 16px 32px -16px #32353440;display:flex;flex-direction:column;gap:10px;overflow:auto;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .25s var(--spring),opacity .25s}
 .card::after{content:"";position:absolute;right:20px;bottom:18px;width:46px;height:31px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 68'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1' y1='1' y2='0'%3E%3Cstop offset='0' stop-color='%23acc569'/%3E%3Cstop offset='1' stop-color='%2384af48'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url%28%23g%29' d='M0 44Q0 38 6 38H34Q40 38 40 32V24Q40 0 64 0H94Q100 0 100 6V24Q100 30 94 30H70Q60 30 60 40V62Q60 68 54 68H6Q0 68 0 62Z'/%3E%3C/svg%3E") no-repeat center/contain;pointer-events:none}
+.card.open::after{display:none} /* la marque du logo recouvrirait le texte des mails longs */
 .card.top{cursor:grab}
 /* Le paquet avance : chaque carte part de la position du cran derrière (--f) vers sa place, 0,22 s */
 .card.adv{animation:adv .22s ease-out}
@@ -93,16 +94,26 @@ button.read{background:linear-gradient(135deg,#acc569,#84af48);border-color:tran
 <div id="hint"><span id="kbd">→ Lu · ↑ Plus tard · Espace ouvre le mail · Retour arrière annule<br></span>Prototype · faux mails, aucune connexion à Outlook</div>
 <aside id="panel" hidden role="dialog" aria-label="Mails reportés"><div><h3>Plus tard</h3><ul id="llist"></ul><button id="pall">Tout remettre</button> <button id="pclose">Fermer</button></div></aside>
 <script>
-const BUILD='20261205-1956'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
+const BUILD='20261205-1959'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
 const MAILS = [
-  ["Équipe MiiL","Réunion de projet déplacée à jeudi 14h","Bonjour à tous, la réunion d'équipe est déplacée à jeudi 14h en salle B. Merci de confirmer votre présence avant mercredi soir.","09:12"],
-  ["Secrétariat UCLouvain","Rappel : note de frais à rentrer avant vendredi","Votre note de frais de novembre n'est pas encore validée. Merci de la compléter avant vendredi pour être remboursé ce mois-ci.","08:47"],
-  ["Interreg Info","Newsletter : appels à projets de décembre","Découvrez les nouveaux appels, les dates limites et les témoignages de porteurs de projets transfrontaliers.","08:30"],
-  ["Camille D.","Relecture de l'article ?","Tu aurais le temps de relire l'article sur l'intelligibilité des interfaces ? Pas urgent, mais ce serait top avant la fin du mois.","Hier"],
-  ["Service informatique","Maintenance de la messagerie samedi","La messagerie sera indisponible samedi de 6h à 8h pour maintenance. Aucune action requise de votre part.","Hier"],
-  ["Louis M.","Retour sur les ateliers utilisateurs","Voici la synthèse des 3 ateliers : les participants demandent des consignes plus claires et moins de jargon. Détails en pièce jointe.","Lun."],
-  ["Revue scientifique","Votre abonnement arrive à échéance","Votre accès expire dans 7 jours. Renouvelez-le pour continuer à consulter les numéros récents.","Lun."],
-  ["Flavio","Idée d'app pour ouvrir les mails ?","Salut ! J'aimerais vous montrer un prototype d'app ludique pour ouvrir ses mails. Quelqu'un de dispo pour un retour la semaine prochaine ?","Ven."]
+  ["Équipe MiiL", "Réunion de projet déplacée à jeudi 14h", "Bonjour à tous, la réunion d'équipe est déplacée à jeudi 14h en salle B. Merci de confirmer votre présence avant mercredi soir.", "09:12"],
+  ["Direction", "URGENT : validation du budget avant 12h", "Bonjour, nous avons besoin de votre validation du budget prévisionnel avant 12h aujourd'hui pour pouvoir le transmettre au comité. Pièce jointe : budget-2027.xlsx. Merci de répondre « validé » ou de signaler vos corrections.", "07:58"],
+  ["Nadia B.", "Re: Re: Planning des tests utilisateurs", "Ok pour mardi matin. Par contre la salle 204 est prise, on peut décaler à 10h ? Je mets Louis en copie pour confirmer.", "10:03"],
+  ["Veille recherche", "Newsletter : appels à projets de décembre", "Cette semaine : trois nouveaux appels à projets, deux dates limites au 15 décembre et un webinaire sur le dépôt de dossier. Pour vous désabonner, cliquez en bas de page.", "08:30"],
+  ["Sam", "Question rapide", "Salut, je peux te poser une question sur le protocole demain ? 5 minutes max.", "11:20"],
+  ["Comité d'éthique", "Dossier n°2026-114 : pièces manquantes", "Madame, Monsieur, après examen de votre dossier, il manque : (1) le formulaire de consentement signé, (2) la description du stockage des données, (3) l'avis du délégué à la protection des données. Merci de nous les transmettre avant le 18 décembre ; passé ce délai, le dossier sera examiné à la séance de janvier. Si certaines pièces existent déjà dans une version antérieure, indiquez-nous simplement laquelle afin d'éviter un nouvel envoi. Nous restons disponibles pour toute question. Cordialement, le secrétariat du comité.", "Mar."],
+  ["Secrétariat UCLouvain", "Rappel : note de frais à rentrer avant vendredi", "Votre note de frais de novembre n'est pas encore validée. Merci de la compléter avant vendredi pour être remboursé ce mois-ci.", "08:47"],
+  ["Louis M.", "Retour sur les ateliers utilisateurs", "Voici la synthèse des 3 ateliers : les participants demandent des consignes plus claires et moins de jargon. Pièce jointe : synthese-ateliers.pdf.", "Lun."],
+  ["Conference Chair", "Call for papers: deadline extended", "Dear colleagues, the submission deadline for the workshop on human-centred interfaces has been extended to January 12. Please share this message with your teams.", "Lun."],
+  ["Camille D.", "Relecture de l'article ?", "Tu aurais le temps de relire l'article sur l'intelligibilité des interfaces ? Pas urgent, mais ce serait top avant la fin du mois.", "Hier"],
+  ["Plateforme de visio", "Votre enregistrement est disponible", "L'enregistrement de la réunion « Point hebdo MiiL » est prêt. Il sera supprimé automatiquement dans 30 jours. Aucune action n'est requise.", "Hier"],
+  ["Équipe MiiL", "Pot de fin d'année, vendredi 18 décembre", "On se retrouve vendredi 18 décembre à 16h pour le pot de fin d'année. Merci d'indiquer si vous venez et si vous avez des restrictions alimentaires.", "09:40"],
+  ["Revue scientifique", "Votre abonnement arrive à échéance", "Votre accès expire dans 7 jours. Renouvelez-le pour continuer à consulter les numéros récents.", "Lun."],
+  ["Accueil du bâtiment", "Coupure d'électricité mercredi matin", "Une coupure d'électricité est prévue mercredi de 8h à 10h dans l'aile B. Pensez à éteindre vos postes la veille.", "Mar."],
+  ["Julie R.", "Photos du séminaire", "Voici le lien vers les photos du séminaire d'automne : l'album est partagé jusqu'à fin décembre. N'hésitez pas à y ajouter les vôtres !", "Ven."],
+  ["Service informatique", "Maintenance de la messagerie samedi", "La messagerie sera indisponible samedi de 6h à 8h pour maintenance. Aucune action requise de votre part.", "Hier"],
+  ["Imprimante réseau", "Plus de toner (étage 2)", "Le niveau de toner de l'imprimante de l'étage 2 est bas. Un remplacement a été demandé.", "Dim."],
+  ["Alex P.", "Idée d'app pour ouvrir les mails ?", "Salut ! J'aimerais vous montrer un prototype d'app ludique pour ouvrir ses mails. Quelqu'un de dispo pour un retour la semaine prochaine ?", "Ven."]
 ];
 const $=s=>document.querySelector(s), deck=$('#deck');
 let q, read, later, hist, busy;
