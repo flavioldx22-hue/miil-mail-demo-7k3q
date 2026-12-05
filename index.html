@@ -14,7 +14,7 @@
 /* Direction « Sobre » (voir docs/DESIGN.md) : graphite + vert du logo MiiL, rebond léger sur les cartes */
 :root{--ink:#323534;--soft:#68706c;--line:#e4e8e3;--page:#f3f5f1;--green:#9dbb58;--green-d:#6d9437;--r:20px;--spring:cubic-bezier(.3,1.4,.5,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden;overflow-y:auto}
 header{width:100%;background:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:center}
 .hin{width:100%;max-width:440px;padding:10px 20px;display:flex;justify-content:space-between;align-items:center}
 .logo{height:46px;mix-blend-mode:multiply}
@@ -47,6 +47,7 @@ header{width:100%;background:#fff;border-bottom:1px solid var(--line);display:fl
 @keyframes adv{from{transform:var(--f)}}
 @keyframes deal{from{transform:translateY(-120px) scale(.2);opacity:0}to{transform:none;opacity:1}}
 button{font:600 15px system-ui,sans-serif;border:1.5px solid var(--ink);border-radius:14px;padding:10px 16px;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+button{min-height:44px}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 button.read{background:linear-gradient(135deg,#acc569,#84af48);border-color:transparent}
 #actions{width:min(88vw,380px);display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 6px}
@@ -73,6 +74,7 @@ button.read{background:linear-gradient(135deg,#acc569,#84af48);border-color:tran
 #intro.go svg{opacity:0;transition:opacity .3s}
 #intro.out{opacity:0;pointer-events:none}
 @keyframes grow{from{transform:scale(.1) rotate(-14deg);opacity:0}to{transform:none;opacity:1}}
+@media(max-height:520px){.logo{height:34px}.hin{padding:6px 20px}#stats{margin:8px 0 6px}#deck{height:min(52vh,200px)}#actions{margin:12px 0 4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.sweep{display:none}.card.open .prev{visibility:hidden}}
 </style>
 </head>
@@ -85,7 +87,7 @@ button.read{background:linear-gradient(135deg,#acc569,#84af48);border-color:tran
 <div id="bar"><i></i></div>
 <div id="stats"></div>
 <main id="deck" aria-live="polite"></main>
-<div id="end"><h2>Paquet terminé</h2><div id="sum"></div><div class="btns"><button id="reopen" class="read" hidden></button><button onclick="start()">Rouvrir le paquet</button></div></div>
+<div id="end"><h2>Paquet terminé</h2><div id="sum"></div><div class="btns"><button id="reopen" class="read" hidden></button><button id="restart">Rouvrir le paquet</button></div></div>
 <div id="actions">
   <button data-a="later">↑ Plus tard</button>
   <button class="read" data-a="read">Lu →</button>
@@ -94,7 +96,7 @@ button.read{background:linear-gradient(135deg,#acc569,#84af48);border-color:tran
 <div id="hint"><span id="kbd">→ Lu · ↑ Plus tard · Espace ouvre le mail · Retour arrière annule<br></span>Prototype · faux mails, aucune connexion à Outlook</div>
 <aside id="panel" hidden role="dialog" aria-label="Mails reportés"><div><h3>Plus tard</h3><ul id="llist"></ul><button id="pall">Tout remettre</button> <button id="pclose">Fermer</button></div></aside>
 <script>
-const BUILD='20261205-1959'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
+const BUILD='20261205-2009'; // à changer à chaque mise à jour : sert à détecter qu'une version plus récente existe
 const MAILS = [
   ["Équipe MiiL", "Réunion de projet déplacée à jeudi 14h", "Bonjour à tous, la réunion d'équipe est déplacée à jeudi 14h en salle B. Merci de confirmer votre présence avant mercredi soir.", "09:12"],
   ["Direction", "URGENT : validation du budget avant 12h", "Bonjour, nous avons besoin de votre validation du budget prévisionnel avant 12h aujourd'hui pour pouvoir le transmettre au comité. Pièce jointe : budget-2027.xlsx. Merci de répondre « validé » ou de signaler vos corrections.", "07:58"],
@@ -141,6 +143,7 @@ function render(deal){
   $('#bar i').style.width=100*(MAILS.length-q.length)/MAILS.length+'%';
   deck.innerHTML='';
   if(done){
+    disarm();
     const ro=$('#reopen');ro.hidden=!later.length;ro.textContent=`Rouvrir ${later.length>1?'les '+later.length+' mails':'le mail'} à plus tard`;
     const mx=Math.max(1,read.length,later.length);
     $('#sum').innerHTML=[['Lus',read.length,'var(--green)'],['Plus tard',later.length,'var(--ink)']].map(([l,n,c],i)=>`<div class="b"><i style="height:${20+100*n/mx}px;background:${c};animation-delay:${i*.15}s"></i><b>${n}</b><span>${l}</span></div>`).join('');
@@ -208,16 +211,22 @@ function openPanel(){
 }
 function reopenLater(){q.unshift(...later);const s=new Set(later);hist=hist.filter(h=>!s.has(h.m));later=[];$('#panel').hidden=true;render(true)}
 $('#reopen').onclick=$('#pall').onclick=reopenLater;
+// « Rouvrir le paquet » efface la progression: un second toucher dans les 4 s confirme
+const rs=$('#restart'),RS='Rouvrir le paquet';
+function disarm(){clearTimeout(rs._t);rs.dataset.arm='';rs.textContent=RS}
+rs.onclick=()=>{if(rs.dataset.arm){if(Date.now()-rs._a<500)return; /* un double toucher accidentel ne confirme pas */disarm();start();return}rs.dataset.arm='1';rs._a=Date.now();rs.textContent='Confirmer : tout remettre à zéro';rs._t=setTimeout(disarm,4000)};
 $('#llist').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;const [m]=later.splice(i,1);hist=hist.filter(h=>h.m!==m);q.unshift(m);$('#panel').hidden=true;render()};
 $('#pclose').onclick=()=>$('#panel').hidden=true;
+$('#panel').onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.hidden=true}; // toucher le fond ferme
 $('#laterbtn').onclick=openPanel;
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>b.dataset.a=='undo'?undo():act(b.dataset.a));
 addEventListener('keydown',e=>{
+  if(!q)return; // paquet pas encore créé (intro)
   if(!$('#panel').hidden){if(e.key==='Escape')$('#panel').hidden=true;return}
   const k={ArrowRight:'read',ArrowUp:'later'}[e.key];
   if(k){e.preventDefault();act(k)}
   else if(e.key==='Backspace'||e.key==='u')undo();
-  else if(e.key===' '){e.preventDefault();const t=deck.querySelector('.top');t&&toggleOpen(t)}
+  else if(e.key===' '&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();const t=deck.querySelector('.top');t&&toggleOpen(t)}
 });
 // À chaque retour dans l'app, recharge si le site porte un autre BUILD (la progression est gardée par localStorage)
 async function checkUpdate(){try{
